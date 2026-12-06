@@ -1,0 +1,126 @@
+# Portal Lab
+
+A college-basketball transfer research demo built with Amazon Bedrock AgentCore
+Runtime, Memory, Gateway, Observability and AWS Context.
+
+**[Try the hosted demo](https://portal-lab.johndoyle.ie/)** ·
+**[Deployment details](docs/deployment.md)** · **[Data and limitations](data/README.md)**
+
+Ask about a player at portal entry, compare similar players, explain ranking
+changes, and open **View context map** to inspect the retrieved sources,
+definitions and rules behind an answer. Conversations and their context maps
+persist in AgentCore Memory.
+
+## Run locally
+
+Use Python 3.13 and Node 22 (Node is only needed for JavaScript syntax checks).
+
+```sh
+git clone https://github.com/johncolmdoyle/portal-lab.git
+cd portal-lab
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m unittest discover -p 'test_*.py'
+python run_local.py
+```
+
+Open http://127.0.0.1:8767. Local mode supports deterministic analysis questions.
+Free-form Bedrock chat, managed Memory and AWS Context require the AWS deployment.
+No AWS credentials are needed for the local deterministic demo or tests.
+
+## Deploy your own instance
+
+Fork this repository, then clone **your fork**. Prerequisites:
+
+- An AWS account and credentials with infrastructure provisioning permissions.
+- A public Route53 hosted zone you control; choose an unused subdomain.
+- Bedrock Nova 2 Lite access and availability of AgentCore and AWS Context in
+  `us-east-1`. The model uses a US cross-region inference profile.
+- Python 3.13, pip, AWS CLI and GitHub CLI for optional Actions setup.
+
+This version supports **one Portal Lab stack per AWS account, in us-east-1**.
+Resource names are fixed; use a separate account for another stack. The web demo
+is public, with browser-scoped anonymous conversation identities—not user login.
+
+```sh
+pip install -r requirements-bootstrap.txt
+python configure.py \
+  --account YOUR_12_DIGIT_AWS_ACCOUNT \
+  --domain portal-lab.example.com \
+  --zone-id YOUR_ROUTE53_ZONE_ID \
+  --repository YOUR_GITHUB_USER/portal-lab
+
+export AWS_PROFILE=your-profile
+python cloud/bootstrap_stack.py
+```
+
+The bootstrap creates the bucket, roles, certificate and DNS, AgentCore runtime,
+Memory, Gateway and analysis Lambda, Glue catalog and AWS Context, observability,
+API Lambda, usage-counter table, WAF and CloudFront. It publishes the curated
+metadata into AWS Context and uploads the application. DNS/certificate validation
+and CloudFront propagation can take several minutes. Once ready:
+
+```sh
+export PORTAL_URL=https://portal-lab.example.com
+python cloud/smoke.py
+```
+
+The smoke check exercises HTTPS, the analysis tools, a real Bedrock response, a
+populated Context graph and conversation restoration. It consumes one chat/model
+request. See [deployment details](docs/deployment.md) for costs, checkpoints,
+partial failures and account-wide settings.
+
+## Release from GitHub Actions
+
+After a successful bootstrap, use the same local admin credentials:
+
+```sh
+python cloud/bootstrap_ci.py
+python scripts/configure_github.py
+```
+
+This creates a short-lived OIDC deployment role, configures the `production`
+GitHub environment to allow only `main`, and sets repository variables containing
+the role ARN and non-secret deployment configuration. It stores **no AWS access
+keys in GitHub**. Your fork must have Actions enabled.
+
+Commit changes to `main`, then run **Actions → Deploy production → Run workflow**.
+The workflow builds Linux ARM64/Python 3.13 artifacts from pinned dependencies,
+updates the analysis Lambda, AgentCore runtime, API and static assets, saves a
+versioned deployment checkpoint, and runs live smoke checks. Deployments are
+serialized. Pushes/PRs run tests; production deploys are explicitly dispatched.
+
+For the same release from a terminal:
+
+```sh
+python cloud/release.py
+```
+
+## Terraform?
+
+The original demo was provisioned with Python/Boto3. This repository makes that
+path repeatable; **it does not currently use Terraform**. Terraform is a good
+next step for long-lived infrastructure, with reviewed plans and drift detection.
+AWS has an [AgentCore Terraform module](https://registry.terraform.io/modules/aws-ia/agentcore/aws).
+The newer Context integration currently uses its documented SDK and curation API.
+
+For an existing installation, import resources into Terraform before applying;
+creating a second stack with the same names is not a migration. Keep application
+packaging/releases and dataset/Context publication as separate steps. See the
+[recommended migration boundary](docs/deployment.md#terraform-migration).
+
+## What the demo does—and does not establish
+
+The included snapshot has 2,529 player-cohort transfer records and 60,246 game
+observations across 2024–2025. Statistics stop strictly before the selected date
+and reported portal entry. Rankings come from retrospective, athlete-grouped
+models. They are **not calibrated NBA draft probabilities or causal estimates**.
+
+Context map nodes and edges are fetched from AWS Context for each answer. The
+catalog metadata and reviewed relationships are explicitly curated, not claimed
+as automatically discovered. The map shows context supplied to the model, not
+its internal reasoning. Calculations are shown separately as Gateway tool evidence.
+
+Code: MIT. Source datasets retain their respective rights; the code license does
+not relicense third-party data. See [data provenance](data/README.md).

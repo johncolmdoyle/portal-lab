@@ -1,0 +1,40 @@
+name: Deploy production
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: portal-lab-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      PORTAL_CONFIG_JSON: ${{ vars.PORTAL_CONFIG_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: portal-lab-${{ github.run_id }}
+      - run: pip install -r requirements.txt
+      - run: python cloud/release.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-record-${{ github.run_id }}
+          include-hidden-files: true
+          path: |
+            .deployment.json
+            dist/manifest.json
+          retention-days: 30
