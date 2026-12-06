@@ -141,3 +141,35 @@ its internal reasoning. Calculations are shown separately as Gateway tool eviden
 
 Code: MIT. Source datasets retain their respective rights; the code license does
 not relicense third-party data. See [data provenance](data/README.md).
+
+## Usage analytics
+
+Bootstrap includes private CloudFront access logs in a separate encrypted S3
+bucket and lightweight daily counters in DynamoDB. Both have 90-day retention.
+The access log fields omit IPs, cookies and query strings. Counters contain an
+anonymous browser hash and event counts, never question text or player names.
+
+```sh
+# Existing deployments: run once with the administrator profile, then release.
+python cloud/provision_analytics.py
+python cloud/state_store.py save
+# Private report (AWS credentials required); UTC dates, up to 90 days.
+python cloud/usage.py --days 7
+```
+
+The report separates public traffic from excluded testing: unique browsers,
+page views, analyst users, requests, answers, failures and context-map opens.
+Page views are JavaScript load events; requests include unsuccessful submissions.
+Visitors are browsers with an identity cookie, not verified people. Common bot
+user agents are ignored, but sophisticated bots and cookie resets remain possible.
+No historical visits can be reconstructed from these counters before activation.
+
+Use the **Exclude this browser from visitor analytics** button at the bottom of
+the page, or open `https://pre-transfer.example.com/?testing=1` before testing.
+That browser stays excluded, including its earlier counters, while its identity
+cookie persists. Repeat after clearing cookies or when changing browser/device.
+Automated checks must send `X-Portal-Test: 1`; the included smoke test does so.
+Exclusion markers persist so older rows remain excluded until they expire.
+Access logs retain all requests (including tests); visitor totals use the filtered
+application counters, not raw CDN request counts. Analytics collection failures
+are logged but do not prevent the analyst from answering.

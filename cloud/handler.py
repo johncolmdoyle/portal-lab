@@ -4,6 +4,8 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 import boto3
 from botocore.config import Config
+try:from cloud.analytics import record
+except ModuleNotFoundError:from analytics import record
 P=Path(__file__).parent
 CATALOG=json.loads((P/'catalog.json').read_text());BY_ID={p['id']:p for p in CATALOG['players']};OUTCOMES=json.loads((P/'outcomes.json').read_text())
 RUNTIME_VERSION=json.loads((P/'runtime-version.json').read_text())['version'] if (P/'runtime-version.json').exists() else 'local'
@@ -37,7 +39,10 @@ def invoke(payload):
 
 def handler(event,context):
  actor,cookie=browser_identity(event)
+ is_chat=event.get('rawPath')=='/api/chat' and event.get('requestContext',{}).get('http',{}).get('method')=='POST'
+ if is_chat:record(actor,'analyst_requests',event)
  result=handle(event,context,actor)
+ if is_chat:record(actor,'analyst_answers' if result['statusCode']==200 and json.loads(result['body']).get('answer') else 'analyst_failures',event)
  result['cookies']=[cookie]
  return result
 
@@ -56,12 +61,16 @@ def handle(event,context,actor):
     if pid not in OUTCOMES:return reply(404,{'detail':'Unknown player'})
     return reply(200,OUTCOMES[pid])
    return reply(404,{'detail':'Unknown endpoint'})
-  if method!='POST' or path not in ['/api/tool','/api/chat']:return reply(405,{'detail':'Method not supported'})
+  if method!='POST' or path not in ['/api/tool','/api/chat','/api/analytics']:return reply(405,{'detail':'Method not supported'})
   raw=event.get('body') or ''
   if event.get('isBase64Encoded'):raw=base64.b64decode(raw).decode()
   if len(raw.encode())>120000:return reply(413,{'detail':'Request too large'})
   payload=json.loads(raw)
   if not isinstance(payload,dict):raise ValueError('Expected a JSON object')
+  if path=='/api/analytics':
+   if payload.get('event') not in ['page_views','context_maps']:raise ValueError('Unknown event')
+   record(actor,payload['event'],event)
+   return reply(200,{'ok':True})
   if path=='/api/chat':
    prompt=payload.get('prompt');validate_context(payload.get('context'))
    if not isinstance(prompt,str) or not 1<=len(prompt.strip())<=2000:raise ValueError('Question must contain 1–2000 characters')

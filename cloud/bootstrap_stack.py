@@ -42,7 +42,7 @@ def main():
  for script in ['cloud/curate_context.py','cloud/update_runtime.py']:
   run(script);state_store.save()
  wait_runtime()
- for script in ['cloud/package_api.py','cloud/hosting.py','cloud/secure_headers.py']:
+ for script in ['cloud/package_api.py','cloud/hosting.py','cloud/secure_headers.py','cloud/provision_analytics.py']:
   run(script);state_store.save()
  print('Infrastructure ready. Wait for CloudFront deployment/DNS, then run cloud/smoke.py.')
 if __name__=='__main__':main()

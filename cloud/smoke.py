@@ -4,7 +4,7 @@ SESSION=str(uuid.uuid4());opener=urllib.request.build_opener(urllib.request.HTTP
 import os
 BASE=os.environ['PORTAL_URL']
 def request(path,body=None):
- data=json.dumps(body).encode() if body is not None else None;headers={'Content-Type':'application/json','Origin':BASE}
+ data=json.dumps(body).encode() if body is not None else None;headers={'Content-Type':'application/json','Origin':BASE,'X-Portal-Test':'1'}
  if data:headers['x-amz-content-sha256']=hashlib.sha256(data).hexdigest()
  with opener.open(urllib.request.Request(BASE+path,data=data,headers=headers),timeout=75) as r:return json.load(r)
 print('Status:',request('/api/status'));assert len(request('/api/catalog')['players'])==2529

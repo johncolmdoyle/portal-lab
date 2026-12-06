@@ -9,5 +9,5 @@ build()
 with zipfile.ZipFile(P/'dist/agentcore.zip') as src,zipfile.ZipFile(P/'dist/web-api.zip','w',zipfile.ZIP_DEFLATED) as out:
  for name in src.namelist():
   if name.startswith(('boto3/','botocore/','s3transfer/','jmespath/','dateutil/','urllib3/')) or name=='six.py':out.writestr(name,src.read(name))
- for name in ['handler.py','catalog.json','outcomes.json','runtime-version.json']:out.write(P/'cloud'/name,name)
+ for name in ['handler.py','analytics.py','catalog.json','outcomes.json','runtime-version.json']:out.write(P/'cloud'/name,name)
 print('Built dist/web-api.zip')
