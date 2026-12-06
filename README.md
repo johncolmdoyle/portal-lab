@@ -10,6 +10,20 @@ changes, and open **View context map** to inspect the retrieved sources,
 definitions and rules behind an answer. Conversations and their context maps
 persist in AgentCore Memory.
 
+## Context mapping in action
+
+Explore the sources and relationships retrieved for an analyst answer:
+
+![Explore source relationships in the live AWS Context map](docs/demos/context-sources.gif)
+
+Inspect metric definitions, formulas and the portal-entry cutoff rule:
+
+![Inspect metric definitions and cutoff rules in the live AWS Context map](docs/demos/context-definitions-and-rules.gif)
+
+These live captures include pauses and captions for readability. The map shows
+context supplied to the analyst; calculations are labelled separately as tool
+evidence. It does not show the model’s internal reasoning.
+
 ## Run locally
 
 Use Python 3.13 and Node 22 (Node is only needed for JavaScript syntax checks).
