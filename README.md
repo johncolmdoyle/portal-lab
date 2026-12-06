@@ -3,7 +3,6 @@
 A college-basketball transfer research demo built with Amazon Bedrock AgentCore
 Runtime, Memory, Gateway, Observability and AWS Context.
 
-**[Try the hosted demo](https://portal-lab.johndoyle.ie/)** ·
 **[Deployment details](docs/deployment.md)** · **[Data and limitations](data/README.md)**
 
 Ask about a player at portal entry, compare similar players, explain ranking
@@ -40,6 +39,9 @@ then clone **your copy**. Prerequisites:
   `us-east-1`. The model uses a US cross-region inference profile.
 - Python 3.13, pip, AWS CLI and GitHub CLI for optional Actions setup.
 
+`pre-transfer.example.com` is the default example hostname. Replace it with a
+subdomain you control when deploying.
+
 This version supports **one Portal Lab stack per AWS account, in us-east-1**.
 Resource names are fixed; use a separate account for another stack. The web demo
 is public, with browser-scoped anonymous conversation identities—not user login.
@@ -48,7 +50,7 @@ is public, with browser-scoped anonymous conversation identities—not user logi
 pip install -r requirements-bootstrap.txt
 python configure.py \
   --account YOUR_12_DIGIT_AWS_ACCOUNT \
-  --domain portal-lab.example.com \
+  --domain pre-transfer.example.com \
   --zone-id YOUR_ROUTE53_ZONE_ID \
   --repository YOUR_GITHUB_USER/portal-lab
 
@@ -63,7 +65,7 @@ metadata into AWS Context and uploads the application. DNS/certificate validatio
 and CloudFront propagation can take several minutes. Once ready:
 
 ```sh
-export PORTAL_URL=https://portal-lab.example.com
+export PORTAL_URL=https://pre-transfer.example.com
 python cloud/smoke.py
 ```
 

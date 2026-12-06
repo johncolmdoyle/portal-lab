@@ -1,7 +1,7 @@
 """Create an ignored deployment config for your account and Route53 domain."""
 import argparse,json,re
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--account',required=True);p.add_argument('--domain',required=True);p.add_argument('--zone-id',required=True);p.add_argument('--repository',required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--account',required=True);p.add_argument('--domain',default='pre-transfer.example.com',help='Deployment hostname (default: pre-transfer.example.com); use a domain you control');p.add_argument('--zone-id',required=True);p.add_argument('--repository',required=True);a=p.parse_args()
 if not re.fullmatch(r'\d{12}',a.account):p.error('account must be a 12-digit AWS account ID')
 if not re.fullmatch(r'[a-z0-9.-]+\.[a-z]{2,}',a.domain):p.error('provide a DNS hostname without https://')
 if not re.fullmatch(r'[^/\s]+/[^/\s]+',a.repository):p.error('repository must be OWNER/REPO')
