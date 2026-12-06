@@ -29,14 +29,11 @@ def canonical(n):
   table,name=n[len('glueColumn:'):].rsplit(':',1)
   return 'glueColumn:'+quote(table,safe='')+':'+quote(name,safe='')
  return n
-old_edges=[]
 for op in ops:
  e=op['put'].get('entity',{}).get('edgeId')
  if e:
-  old_edges.append({'delete':{'entity':{'edgeId':dict(e)},'properties':{'edgeType':op['put']['properties']['edgeType']}}})
   e['from']=canonical(e['from']);e['to']=canonical(e['to'])
 if (P/'data/context-curation.json').exists():ops=[op for op in ops if 'entity' in op['put']]
-ops=ops
 body=json.dumps(ops,sort_keys=True)
 r=c.create_change_set(agentContextId=state['agentContextId'],operations=ops,clientToken=hashlib.sha256(body.encode()).hexdigest());print({k:v for k,v in r.items()if k!='ResponseMetadata'})
 (P/'data/context-curation.json').write_text(json.dumps({'changeSetId':r['id'],'status':r['status'],'operations':len(ops),'source':'Explicitly curated from live Glue catalog; relationships reviewed against engine.py'},indent=2))

@@ -31,7 +31,8 @@ No AWS credentials are needed for the local deterministic demo or tests.
 
 ## Deploy your own instance
 
-Fork this repository, then clone **your fork**. Prerequisites:
+Click **Use this template → Create a new repository**, or fork this repository,
+then clone **your copy**. Prerequisites:
 
 - An AWS account and credentials with infrastructure provisioning permissions.
 - A public Route53 hosted zone you control; choose an unused subdomain.
