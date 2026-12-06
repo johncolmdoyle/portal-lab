@@ -1,12 +1,15 @@
 """One-time OIDC trust and narrowly scoped application release permissions."""
-import json
+import json,subprocess
 from common import CONFIG,P,session
 s=session();iam=s.client('iam');account=CONFIG['account_id'];state=json.loads((P/'.aws-state.json').read_text());dep=json.loads((P/'.deployment.json').read_text())
 provider=f'arn:aws:iam::{account}:oidc-provider/token.actions.githubusercontent.com'
 try:iam.get_open_id_connect_provider(OpenIDConnectProviderArn=provider)
 except iam.exceptions.NoSuchEntityException:
  provider=iam.create_open_id_connect_provider(Url='https://token.actions.githubusercontent.com',ClientIDList=['sts.amazonaws.com'],Tags=[{'Key':'Project','Value':'PortalLab'}])['OpenIDConnectProviderArn']
-trust={'Version':'2012-10-17','Statement':[{'Effect':'Allow','Principal':{'Federated':provider},'Action':'sts:AssumeRoleWithWebIdentity','Condition':{'StringEquals':{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':'repo:'+CONFIG['repository']+':environment:production'}}}]}
+claims=json.loads(subprocess.check_output(['gh','api','repos/'+CONFIG['repository']+'/actions/oidc/customization/sub']))
+if not claims.get('use_default',True):raise RuntimeError('Custom GitHub OIDC subject template requires an explicit reviewed trust mapping')
+subject_prefix=claims.get('sub_claim_prefix','repo:'+CONFIG['repository'])
+trust={'Version':'2012-10-17','Statement':[{'Effect':'Allow','Principal':{'Federated':provider},'Action':'sts:AssumeRoleWithWebIdentity','Condition':{'StringEquals':{'token.actions.githubusercontent.com:aud':'sts.amazonaws.com','token.actions.githubusercontent.com:sub':subject_prefix+':environment:production'}}}]}
 name='PortalLabGitHubDeploy'
 try:iam.get_role(RoleName=name);iam.update_assume_role_policy(RoleName=name,PolicyDocument=json.dumps(trust))
 except iam.exceptions.NoSuchEntityException:iam.create_role(RoleName=name,AssumeRolePolicyDocument=json.dumps(trust),MaxSessionDuration=3600,Tags=[{'Key':'Project','Value':'PortalLab'}])
