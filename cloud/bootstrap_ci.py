@@ -17,7 +17,7 @@ bucket=CONFIG['bucket'];policy={'Version':'2012-10-17','Statement':[
  {'Effect':'Allow','Action':['s3:GetObject','s3:PutObject','s3:AbortMultipartUpload'],'Resource':[f'arn:aws:s3:::{bucket}/{prefix}*' for prefix in ['portal-lab/','code/','web/','deployment/production/']]},
  {'Effect':'Allow','Action':['bedrock-agentcore:GetAgentRuntime','bedrock-agentcore:UpdateAgentRuntime'],'Resource':dep['agentRuntimeArn']},
  {'Effect':'Allow','Action':'iam:PassRole','Resource':state['runtimeRoleArn'],'Condition':{'StringEquals':{'iam:PassedToService':'bedrock-agentcore.amazonaws.com'}}},
- {'Effect':'Allow','Action':['lambda:UpdateFunctionCode','lambda:GetFunctionConfiguration','lambda:UpdateFunctionConfiguration'],'Resource':[f'arn:aws:lambda:us-east-1:{account}:function:{n}'for n in ['PortalLabWebApi','PortalLabAnalysisTools']]},
+ {'Effect':'Allow','Action':['lambda:UpdateFunctionCode','lambda:GetFunction','lambda:GetFunctionConfiguration','lambda:UpdateFunctionConfiguration'],'Resource':[f'arn:aws:lambda:us-east-1:{account}:function:{n}'for n in ['PortalLabWebApi','PortalLabAnalysisTools']]},
  {'Effect':'Allow','Action':'cloudfront:CreateInvalidation','Resource':state['distributionArn']}
 ]}
 iam.put_role_policy(RoleName=name,PolicyName='PortalLabRelease',PolicyDocument=json.dumps(policy));print(f'arn:aws:iam::{account}:role/{name}')
