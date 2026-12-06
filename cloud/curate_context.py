@@ -40,3 +40,5 @@ ops=ops
 body=json.dumps(ops,sort_keys=True)
 r=c.create_change_set(agentContextId=state['agentContextId'],operations=ops,clientToken=hashlib.sha256(body.encode()).hexdigest());print({k:v for k,v in r.items()if k!='ResponseMetadata'})
 (P/'data/context-curation.json').write_text(json.dumps({'changeSetId':r['id'],'status':r['status'],'operations':len(ops),'source':'Explicitly curated from live Glue catalog; relationships reviewed against engine.py'},indent=2))
+
+if r['status']!='PUBLISHED':raise RuntimeError('Context curation is '+r['status']+'; inspect the change set before continuing.')

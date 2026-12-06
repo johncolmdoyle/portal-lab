@@ -60,6 +60,12 @@ prior=glue.get_catalog_discovery()['Mode'];state.setdefault('priorCatalogDiscove
 if prior!='OPTED_IN':print('Enabling Glue metadata discovery prerequisite',glue.put_catalog_discovery(Mode='OPTED_IN'),flush=True)
 if 'contextConnectionId' not in state:
  r=ctx.create_connection(name='portal-lab-research',dataSource={'type':'GLUE_DATA_CATALOG','location':{'arn':catalog}},scope={'selectors':[{'path':[{'level':'glueCatalog','id':catalog},{'level':'glueDatabase','id':DB}]}]},ingestionConfig={'roleArn':rolearn},clientToken='portal-lab-context-connection-v1',tags={'Project':'PortalLab'});state['contextConnectionId']=r['id'];save();print('Connection',r['id'],r['status'],flush=True)
+for _ in range(120):
+ status=ctx.get_connection(connectionId=state['contextConnectionId'])['status']
+ if status=='ACTIVE':break
+ if status not in ['CREATING','UPDATING']:raise RuntimeError('Context connection status: '+status)
+ time.sleep(5)
+else:raise TimeoutError('Context connection did not become ACTIVE')
 if 'agentContextId' not in state:
  r=ctx.create_agent_context(name='portal-lab-research',description='Public basketball pre-transfer data meanings, source schemas, definitions and reviewed cutoff rules.',connectionMappings=[{'connectionId':state['contextConnectionId'],'ontologyMappings':[{'ontologyId':'arn:aws:context:us-east-1::ontology/data'}]}],clientToken='portal-lab-agent-context-v1',tags={'Project':'PortalLab'});state.update(agentContextId=r['id'],agentContextArn=r['arn']);save();print('Context',r['id'],r['status'],flush=True)
 resources=[catalog,f'arn:aws:glue:us-east-1:{account}:database/{DB}',f'arn:aws:glue:us-east-1:{account}:table/{DB}/*']
