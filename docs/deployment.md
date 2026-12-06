@@ -73,8 +73,9 @@ enterprise authorization, or production-grade abuse prevention.
 ## Validation status
 
 Unit tests cover cutoff arithmetic, matching, conversation isolation, tool
-routing and Context retrieval failure/provenance. The public GitHub release is
-tested against the existing live instance. A second empty AWS account has not
+routing and Context retrieval failure/provenance. The [GitHub deployment run](https://github.com/johncolmdoyle/portal-lab/actions/runs/47591910733)
+succeeded against the existing live instance on December 5, 2026 (runtime v12),
+including live Bedrock, Gateway, Context and Memory smoke checks. All 27 tests passed. A second empty AWS account has not
 been provisioned as part of this migration; fresh-account bootstrap is provided
 but is not claimed as independently end-to-end verified. Bedrock availability,
 service quotas, DNS ownership and organization policies can require account setup.
