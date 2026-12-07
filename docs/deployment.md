@@ -10,7 +10,7 @@
 | Reviewed source schema, metric definitions and rules | Context CreateChangeSet curation |
 | Python agent and tools, API, HTML/CSS/JS | GitHub Actions application release |
 
-`configure.py` creates an ignored config file. All infrastructure scripts use the
+`ops/configure.py` creates an ignored config file. All infrastructure scripts use the
 AWS credential chain and verify the STS caller account before changes. No named
 profile is embedded in deployment scripts. Only us-east-1 is supported today.
 
@@ -26,8 +26,8 @@ are not Terraform state and do not provide Terraform-style drift reconciliation.
 On an existing installation, restore before running infrastructure setup:
 
 ```sh
-python cloud/state_store.py restore
-python cloud/bootstrap_stack.py
+python -m ops.deploy.state_store restore
+python -m ops.infra.bootstrap_stack
 ```
 
 For a first bootstrap failure, keep the local checkpoint files and rerun on the
@@ -35,7 +35,7 @@ same machine. A crash between an AWS creation and checkpoint write can require
 recovering that resource ID with AWS CLI/console before rerunning. Do not delete
 checkpoints and blindly bootstrap over existing named resources.
 
-`cloud/release.py` is for application releases. It does not grant itself IAM
+`ops/deploy/release.py` is for application releases. It does not grant itself IAM
 permissions, modify DNS, recreate Memory, or publish changed Context definitions.
 Infrastructure edits require the administrator bootstrap path and review.
 The Context curation script seeds new contexts and reuses the recorded curation

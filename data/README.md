@@ -19,7 +19,7 @@ The bundle contains later draft outcomes for an explicit retrospective reveal.
 They are excluded from analysis-tool responses and from Glue/Context exports.
 Models were trained retrospectively, with each athlete excluded from their own
 training fold. The deployment reproduces this frozen demo, not the complete raw
-collection or training pipeline. `prepare.py` preserves the original transform,
+collection or training pipeline. `research/prepare.py` preserves the original transform,
 but retraining requires the separately collected source inputs it names.
 
 Reported dates are not official NCAA timestamps. Same-day games are excluded.

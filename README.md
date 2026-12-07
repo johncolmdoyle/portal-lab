@@ -3,7 +3,7 @@
 A college-basketball transfer research demo built with Amazon Bedrock AgentCore
 Runtime, Memory, Gateway, Observability and AWS Context.
 
-**[Deployment details](docs/deployment.md)** · **[Data and limitations](data/README.md)**
+**[Code tour: how the application runs](docs/code-tour.md)** · **[Deployment details](docs/deployment.md)** · **[Data and limitations](data/README.md)**
 
 Ask about a player at portal entry, compare similar players, explain ranking
 changes, and open **View context map** to inspect the retrieved sources,
@@ -34,8 +34,8 @@ cd portal-lab
 python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python -m unittest discover -p 'test_*.py'
-python run_local.py
+python portal.py test
+python portal.py run
 ```
 
 Open http://127.0.0.1:8767. Local mode supports deterministic analysis questions.
@@ -62,14 +62,14 @@ is public, with browser-scoped anonymous conversation identities—not user logi
 
 ```sh
 pip install -r requirements-bootstrap.txt
-python configure.py \
+python portal.py configure \
   --account YOUR_12_DIGIT_AWS_ACCOUNT \
   --domain pre-transfer.example.com \
   --zone-id YOUR_ROUTE53_ZONE_ID \
   --repository YOUR_GITHUB_USER/portal-lab
 
 export AWS_PROFILE=your-profile
-python cloud/bootstrap_stack.py
+python portal.py bootstrap
 ```
 
 The bootstrap creates the bucket, roles, certificate and DNS, AgentCore runtime,
@@ -80,7 +80,7 @@ and CloudFront propagation can take several minutes. Once ready:
 
 ```sh
 export PORTAL_URL=https://pre-transfer.example.com
-python cloud/smoke.py
+python portal.py smoke
 ```
 
 The smoke check exercises HTTPS, the analysis tools, a real Bedrock response, a
@@ -93,8 +93,8 @@ partial failures and account-wide settings.
 After a successful bootstrap, use the same local admin credentials:
 
 ```sh
-python cloud/bootstrap_ci.py
-python scripts/configure_github.py
+python -m ops.infra.bootstrap_ci
+python -m ops.infra.github_environment
 ```
 
 This creates a short-lived OIDC deployment role, configures the `production`
@@ -111,7 +111,7 @@ serialized. Pushes/PRs run tests; production deploys are explicitly dispatched.
 For the same release from a terminal:
 
 ```sh
-python cloud/release.py
+python portal.py deploy
 ```
 
 ## Terraform?
@@ -151,10 +151,10 @@ anonymous browser hash and event counts, never question text or player names.
 
 ```sh
 # Existing deployments: run once with the administrator profile, then release.
-python cloud/provision_analytics.py
-python cloud/state_store.py save
+python -m ops.infra.provision_analytics
+python -m ops.deploy.state_store save
 # Private report (AWS credentials required); UTC dates, up to 90 days.
-python cloud/usage.py --days 7
+python portal.py usage --days 7
 ```
 
 The report separates public traffic from excluded testing: unique browsers,

@@ -8,11 +8,7 @@ dist/
 
 .aws-state.json
 .DS_Store
-cloud/catalog.json
-cloud/outcomes.json
-cloud/runtime-version.json
 data/context-curation.json
 *.tfstate*
 .terraform/
 environments/production.json
-cloud/verification.json
