@@ -12,3 +12,8 @@ data/context-curation.json
 *.tfstate*
 .terraform/
 environments/production.json
+
+# Reproducible offline exports, generated before serving/uploading static assets.
+static/dataset-*.csv
+static/dataset-*.zip
+static/dataset-manifest.json

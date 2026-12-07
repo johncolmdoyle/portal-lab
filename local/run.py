@@ -4,6 +4,10 @@ import os, subprocess, sys, time
 from pathlib import Path
 
 P = Path(__file__).resolve().parents[1]
+from ops.build.datasets import build as build_datasets
+
+build_datasets()
+
 children = []
 try:
     if not os.getenv("AGENTCORE_RUNTIME_ARN"):

@@ -25,3 +25,24 @@ but retraining requires the separately collected source inputs it names.
 Reported dates are not official NCAA timestamps. Same-day games are excluded.
 Recruiting/height values are high-school records, not certified point-in-time
 archives. Similarity is descriptive; ranking is neither causal nor calibrated.
+
+## Offline Context datasets
+
+Open an answer's context map and expand **Datasets · identifiers and offline
+downloads**. Download any of the five tables as CSV, or download the ZIP containing
+all tables, a manifest with column descriptions/checksums, and this provenance
+file. The UI shows logical dataset IDs, deployed Glue table ARNs and any matching
+retrieved Context node IDs. AWS request IDs identify calls, not datasets.
+
+These exports contain the same rows used by Context ingestion, generated from
+`ops/build/context_data.py`. They represent the current frozen snapshot, not a
+historical archive of each answer or byte-for-byte copies of S3 Parquet objects.
+Later outcomes are excluded. Empty CSV fields are null; joins use `player_id`.
+For an earlier selected date, filter games strictly before that date and the
+player's cutoff. Entry metrics are totals at entry, not at an earlier slider date.
+
+Run `python -m ops.build.datasets` to generate downloads locally. Local launch,
+bootstrap and web deployment also generate them automatically. Generated files
+are ignored by Git. Content-addressed filenames and SHA-256 checksums let you
+verify exported versions. `python -m ops.deploy.static_assets` publishes only UI
+and downloads to the configured AWS account; it does not update Runtime/Lambda.

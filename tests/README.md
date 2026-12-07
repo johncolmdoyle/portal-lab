@@ -23,6 +23,7 @@ the deterministic engine uses the checked-in research snapshot.
 | `test_managed.py` | Managed-service adapters and protection against browser-supplied identity/history |
 | `test_analytics.py` | Visitor counting, persistent testing exclusions and fail-open collection |
 | `test_deployment.py` | Deployment configuration and wrong-account protection |
+| `test_datasets.py` | Offline export rows, date boundaries, source IDs, reproducible bundles and checksums |
 | `test_artifacts.py` | ZIP contents and real AWS entry-point imports outside the source checkout |
 
 Run a focused module while developing:
@@ -53,3 +54,5 @@ Do not replace unit tests with a production smoke check.
 
 Some failure-path tests intentionally log `analytics_error` or Context retrieval
 failures. These messages are expected when the suite ends with `OK`.
+
+Download-link mapping and URL validation also run in CI with `node --test tests/*.test.mjs`.
