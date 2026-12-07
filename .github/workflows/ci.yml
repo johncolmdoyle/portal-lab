@@ -15,6 +15,6 @@ jobs:
           node-version: '22'
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -p 'test_*.py'
-      - run: python -m compileall -q agent.py services.py context_graph.py cloud
+      - run: python -m compileall -q portal_lab local ops research tests
       - run: node --check static/app.js && node --check static/context-map.js
       - run: sha256sum -c data/checksums.sha256

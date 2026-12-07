@@ -28,7 +28,7 @@ jobs:
           aws-region: us-east-1
           role-session-name: portal-lab-${{ github.run_id }}
       - run: pip install -r requirements.txt
-      - run: python cloud/release.py
+      - run: python -m ops.deploy.release
       - uses: actions/upload-artifact@v4
         if: always()
         with:
