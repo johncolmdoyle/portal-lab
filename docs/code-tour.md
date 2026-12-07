@@ -66,7 +66,7 @@ Only the modules each executable needs are included:
 
 | Artifact | Application modules | Data | AWS entry point |
 | --- | --- | --- | --- |
-| `agentcore.zip` | `agent`, `engine`, `services`, `context_graph` | Research snapshot + checksum | `agent.py` wrapper starts `portal_lab.agent.app` under OpenTelemetry |
+| `agentcore.zip` | `agent`, `engine`, `services`, `context_graph`, `rules` | Research snapshot + checksum | `agent.py` wrapper starts `portal_lab.agent.app` under OpenTelemetry |
 | `analysis-tools.zip` | `tools`, `engine` | Research snapshot | `tools_handler.handler` wrapper imports `portal_lab.tools.handler` |
 | `web-api.zip` | `api`, `analytics` | Generated catalog, retrospective outcomes, runtime version | `handler.handler` wrapper imports `portal_lab.api.handler` |
 
@@ -172,3 +172,32 @@ Advanced commands use `python -m ops.<area>.<module>`, for example
 `python -m ops.deploy.state_store restore`. Run commands from the repository root.
 Old root scripts and `cloud/*.py` paths have been replaced; use this guide or
 `portal.py --help` when translating an older command or architecture diagram.
+
+## Individual rules and retrieval provenance
+
+`portal_lab/rules.py` holds the seven reviewed meanings and their applicable
+tables. `ops/infra/rule_entities.py` publishes one managed Data-ontology `CONCEPT`
+per rule, with stable IDs (`concept:portal_lab_rule_<name>`) and explicit
+`RELATED_TO` links to its source table and applicable datasets. Bootstrap curation
+calls this publisher; existing installations can run
+`python -m ops.infra.rule_entities` using their configured AWS profile.
+
+Each answer runs four bounded searches: the raw question against concept entities
+(semantic, top 3), the question plus statistics/definitions terms (AUTO, top 5),
+and fixed rules/definitions lookups (AUTO, top 5 each). The first distinct hit
+from each search seeds one-hop traversal in both directions, up to four seeds
+and 24 results per seed. Pagination availability is recorded; additional pages
+are intentionally not fetched. The seven rule concepts are currently the only
+concept entities published by this application.
+
+Every node keeps all search routes (purpose, query, mode, rank, AWS score and
+request ID) and traversal routes (seed, depth, ordered AWS path edges and request
+ID). Scores are per-search relevance values, not confidence percentages.
+Traversal never invents a score, and fixed lookups never count as question
+matches. The UI shows rules not returned within the limits separately; absence
+does not mean irrelevance. Older Memory messages retain their original graph
+and display a missing-provenance explanation.
+
+The model receives entity meanings, while the audit trail goes to the UI and
+Memory. Retrieval paths describe how evidence was gathered, not internal model
+reasoning or proof that a rule influenced the answer.

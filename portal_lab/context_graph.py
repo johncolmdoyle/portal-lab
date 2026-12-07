@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import boto3
 from botocore.config import Config
 from portal_lab import services
+from portal_lab.rules import RULES, rule_id
 
 
 def unpack(properties):
@@ -16,9 +17,10 @@ def unpack(properties):
 
 
 def retrieve(question):
-    """Search for the question, rules and metric definitions, then traverse one hop
-    from up to three preferred results. Return only AWS-sourced graph entities;
-    expose retrieval failure without inventing nodes.
+    """Keep every retrieval route, distinguishing question searches from fixed lookups.
+
+    Scores belong to individual search calls. Traversal has paths, not relevance
+    scores. Bounds intentionally avoid loading the complete catalog on every turn.
     """
     if not os.getenv("AWS_AGENT_CONTEXT_ID"):
         return {"status": "disabled", "nodes": [], "edges": []}
@@ -27,94 +29,151 @@ def retrieve(question):
         config=Config(connect_timeout=3, read_timeout=8, retries={"max_attempts": 0}),
     )
     context_id = os.environ["AWS_AGENT_CONTEXT_ID"]
-    nodes = {}
-    edges = {}
-    requests = []
+    nodes, edges, requests = {}, {}, []
     queries = [
-        question[:1500] + " player statistics definitions",
-        "analysis_rules",
-        "metric_definitions",
+        {
+            "purpose": "question_rules",
+            "query": question[:1500],
+            "searchType": "SEMANTIC",
+            "maxResults": 3,
+            "filter": {
+                "equalTo": {
+                    "key": "nodeType",
+                    "value": {"stringValue": "AWS::CONTEXT::CONCEPT"},
+                }
+            },
+        },
+        {
+            "purpose": "question",
+            "query": question[:1500] + " player statistics definitions",
+            "searchType": "AUTO",
+            "maxResults": 5,
+        },
+        {
+            "purpose": "rules_lookup",
+            "query": "analysis_rules",
+            "searchType": "AUTO",
+            "maxResults": 5,
+        },
+        {
+            "purpose": "definitions_lookup",
+            "query": "metric_definitions",
+            "searchType": "AUTO",
+            "maxResults": 5,
+        },
     ]
 
-    def search(q):
+    def search(spec):
         with services.span("context.search", **{"gen_ai.operation.name": "retrieve"}):
-            return q, client.search_agent_context(
-                agentContextId=context_id, query=q, searchType="AUTO", maxResults=5
+            return spec, client.search_agent_context(
+                agentContextId=context_id,
+                **{k: v for k, v in spec.items() if k != "purpose"}
             )
 
+    def merge(item):
+        node = nodes.setdefault(
+            item["nodeId"],
+            {
+                "id": item["nodeId"],
+                "properties": {},
+                "origin": "aws_context",
+                "retrievals": [],
+            },
+        )
+        node["properties"].update(unpack(item.get("properties", {})))
+        if item.get("summary"):
+            node["summary"] = item["summary"]
+        return node
+
     try:
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(search, queries))
-        seeds = []
         preferred = []
-        for q, r in results:
+        for spec, response in results:
+            request_id = response["ResponseMetadata"]["RequestId"]
+            found = [item for item in response.get("items", []) if item.get("nodeId")]
             requests.append(
                 {
                     "operation": "SearchAgentContext",
-                    "query": q,
-                    "request_id": r["ResponseMetadata"]["RequestId"],
+                    "request_id": request_id,
+                    **spec,
+                    "returned": len(found),
+                    "has_more": bool(response.get("nextToken")),
                 }
             )
-            found = [i for i in r.get("items", []) if i.get("nodeId")]
-            if found:
+            if found and found[0]["nodeId"] not in preferred:
                 preferred.append(found[0]["nodeId"])
-            for item in found:
-                if item.get("nodeId"):
-                    nodes[item["nodeId"]] = {
-                        "id": item["nodeId"],
-                        "properties": unpack(item.get("properties", {})),
-                        "summary": item.get("summary", ""),
+            for rank, item in enumerate(found, 1):
+                merge(item)["retrievals"].append(
+                    {
+                        "kind": "search",
+                        "purpose": spec["purpose"],
+                        "query": spec["query"],
+                        "search_type": spec["searchType"],
                         "score": item.get("score"),
-                        "origin": "aws_context",
+                        "rank": rank,
+                        "request_id": request_id,
                     }
-                    if item["nodeId"] not in seeds:
-                        seeds.append(item["nodeId"])
+                )
 
-        def traverse(node):
+        def traverse(seed):
             with services.span(
                 "context.traverse", **{"gen_ai.operation.name": "retrieve"}
             ):
-                return client.traverse_agent_context(
+                return seed, client.traverse_agent_context(
                     agentContextId=context_id,
-                    nodeId=node,
+                    nodeId=seed,
                     traversalStrategy={"direction": "BOTH", "maxDepth": 1},
                     maxResults=24,
                 )
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            neighbors = list(pool.map(traverse, list(dict.fromkeys(preferred))[:3]))
-        for r in neighbors:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            neighbors = list(pool.map(traverse, preferred[:4]))
+        for seed, response in neighbors:
+            request_id = response["ResponseMetadata"]["RequestId"]
             requests.append(
                 {
                     "operation": "TraverseAgentContext",
-                    "request_id": r["ResponseMetadata"]["RequestId"],
+                    "request_id": request_id,
+                    "seed_id": seed,
+                    "direction": "BOTH",
+                    "max_depth": 1,
+                    "maxResults": 24,
+                    "returned": len(response.get("items", [])),
+                    "has_more": bool(response.get("nextToken")),
                 }
             )
-            for item in r.get("items", []):
-                nodes.setdefault(
-                    item["nodeId"],
-                    {
-                        "id": item["nodeId"],
-                        "properties": unpack(item.get("properties", {})),
-                        "origin": "aws_context",
-                    },
-                )
+            for item in response.get("items", []):
+                path = []
                 for edge in item.get("pathEdges", []):
-                    e = edge["edgeId"]
-                    key = (e["from"], e["to"])
-                    edges[key] = {
-                        "from": e["from"],
-                        "to": e["to"],
+                    endpoints = edge["edgeId"]
+                    record = {
+                        "from": endpoints["from"],
+                        "to": endpoints["to"],
                         "properties": unpack(edge.get("properties", {})),
                         "origin": "aws_context",
                     }
+                    path.append(record)
+                    edges[(record["from"], record["to"])] = record
+                merge(item)["retrievals"].append(
+                    {
+                        "kind": "relationship",
+                        "seed_id": seed,
+                        "depth": item.get("depth"),
+                        "direction": "BOTH",
+                        "path": path,
+                        "request_id": request_id,
+                    }
+                )
         return {
             "status": "ready" if nodes else "empty",
+            "provenance_version": 2,
             "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "nodes": list(nodes.values()),
             "edges": list(edges.values()),
             "requests": requests,
-            "note": "AWS-returned schema relationships and descriptions supplied to the analyst. Retrieval does not prove that every node influenced the wording.",
+            "rule_catalog": [{"id": rule_id(name), "name": name} for name in RULES],
+            "note": "Search scores describe individual retrieval calls, not confidence or causal influence on an answer. Fixed catalog lookups are separate from question matches; traversal paths are AWS-returned.",
         }
     except Exception as e:
         print("AWS Context retrieval failed:", type(e).__name__)
@@ -137,7 +196,8 @@ def prompt_context(graph):
             "status": graph["status"],
             "references": [
                 {
-                    **n,
+                    "id": n["id"],
+                    "summary": n.get("summary", ""),
                     "properties": {
                         k: v
                         for k, v in n["properties"].items()

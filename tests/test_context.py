@@ -45,6 +45,62 @@ class ContextTests(unittest.TestCase):
         self.assertIn("not APG", context_graph.prompt_context(g))
         self.assertTrue(all(n["origin"] == "aws_context" for n in g["nodes"]))
 
+    def test_multiple_routes_keep_scores_queries_and_reverse_edges(self):
+        c = MagicMock()
+
+        def search(**args):
+            return {
+                "ResponseMetadata": {"RequestId": args["query"]},
+                "nextToken": "more",
+                "items": [
+                    {
+                        "nodeId": "rule-1",
+                        "score": 0 if args["searchType"] == "SEMANTIC" else 0.9,
+                        "properties": {"definition": {"stringValue": "Strict cutoff"}},
+                    }
+                ],
+            }
+
+        c.search_agent_context.side_effect = search
+        c.traverse_agent_context.return_value = {
+            "ResponseMetadata": {"RequestId": "traverse"},
+            "items": [
+                {
+                    "nodeId": "rule-2",
+                    "depth": 1,
+                    "properties": {},
+                    "pathEdges": [
+                        {
+                            "edgeId": {"from": "rule-2", "to": "rule-1"},
+                            "properties": {"edgeType": {"stringValue": "RELATED_TO"}},
+                        }
+                    ],
+                },
+                {"nodeId": "rule-1", "depth": 0, "properties": {}, "pathEdges": []},
+            ],
+        }
+        with patch.dict("os.environ", {"AWS_AGENT_CONTEXT_ID": "test"}), patch(
+            "portal_lab.context_graph.boto3.client", return_value=c
+        ):
+            graph = context_graph.retrieve("Which games count?")
+        first, second = graph["nodes"]
+        searches = [r for r in first["retrievals"] if r["kind"] == "search"]
+        self.assertEqual(len(searches), 4)
+        self.assertEqual(searches[0]["score"], 0)
+        self.assertEqual(
+            {r["purpose"] for r in searches},
+            {"question", "question_rules", "rules_lookup", "definitions_lookup"},
+        )
+        self.assertEqual(second["retrievals"][0]["seed_id"], "rule-1")
+        self.assertNotIn("score", second["retrievals"][0])
+        self.assertEqual(second["retrievals"][0]["path"][0]["from"], "rule-2")
+        self.assertEqual(second["retrievals"][0]["depth"], 1)
+        c.traverse_agent_context.assert_called_once()
+        self.assertTrue(graph["requests"][0]["has_more"])
+        self.assertEqual(graph["provenance_version"], 2)
+        # Prompt receives rule meaning, not the UI's audit trail.
+        self.assertNotIn("retrievals", context_graph.prompt_context(graph))
+
     def test_failure_is_visible_without_fabricated_nodes(self):
         with patch.dict("os.environ", {"AWS_AGENT_CONTEXT_ID": "test"}), patch(
             "portal_lab.context_graph.boto3.client"

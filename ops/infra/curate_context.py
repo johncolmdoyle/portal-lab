@@ -154,3 +154,8 @@ if r["status"] != "PUBLISHED":
         + r["status"]
         + "; inspect the change set before continuing."
     )
+
+# Rule concepts are separate entities, linked to their catalog source tables.
+from ops.infra.rule_entities import publish as publish_rules
+
+publish_rules()
