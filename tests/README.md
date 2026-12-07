@@ -19,7 +19,8 @@ the deterministic engine uses the checked-in research snapshot.
 | `test_chat.py` | Analyst tool selection, follow-ups, bounded tool use and player selection |
 | `test_api.py` | Request validation, origin checks, daily limits, browser identity, conversation isolation, error redaction and server-owned analytics |
 | `test_tools.py` | Gateway tool routing, player search and rejection of unknown operations |
-| `test_context.py` | Context retrieval failures and separation of catalog metadata from calculated evidence |
+| `test_context.py` | Multiple retrieval routes, per-query scores, reverse traversal paths, failures and evidence boundaries |
+| `test_rule_entities.py` | Stable rule concepts and reviewed relationships |
 | `test_managed.py` | Managed-service adapters and protection against browser-supplied identity/history |
 | `test_analytics.py` | Visitor counting, persistent testing exclusions and fail-open collection |
 | `test_deployment.py` | Deployment configuration and wrong-account protection |

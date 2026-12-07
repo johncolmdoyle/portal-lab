@@ -21,3 +21,12 @@ main > .analyst{margin-bottom:24px;border-top:3px solid var(--accent)}main > .an
 .context-datasets article { padding: .8rem 0; border-top: 1px solid #30343b; }
 .context-datasets code { overflow-wrap: anywhere; font-size: .8rem; }
 .context-datasets a { color: #4cff5e; }
+
+.context-rule-routes { margin: 1rem 0; padding: 1rem; border: 1px solid #30343b; border-radius: 12px; }
+.provenance-badge { display: inline-block; margin: .25rem .25rem .25rem 0; padding: .2rem .4rem; border: 1px solid #386052; border-radius: 5px; font-size: .72rem; color: #9bffc0; }
+.rule-route-list article { padding: .65rem 0; border-top: 1px solid #30343b; }
+.rule-route-list article > strong { display: block; }
+.context-provenance { margin: .7rem 0; padding: .7rem; background: #132221; border-radius: 8px; overflow-wrap: anywhere; }
+.context-provenance li { margin-bottom: .6rem; }
+.context-provenance code, .context-rule-routes code { overflow-wrap: anywhere; }
+.retrieval-path { border-top: 1px solid #386052; margin-top: .7rem; padding-top: .7rem; }

@@ -4,7 +4,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-RUNTIME_MODULES = ("agent", "engine", "services", "context_graph")
+RUNTIME_MODULES = ("agent", "engine", "services", "context_graph", "rules")
 TOOLS_MODULES = ("tools", "engine")
 API_MODULES = ("api", "analytics")
 
