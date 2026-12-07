@@ -22,24 +22,16 @@ lam.update_function_configuration(
     FunctionName="PortalLabWebApi", Environment={"Variables": env}
 )
 lam.get_waiter("function_updated_v2").wait(FunctionName="PortalLabWebApi")
-for f in (P / "static").iterdir():
-    if f.is_file():
-        s3.upload_file(
-            str(f),
-            d["bucket"],
-            "web/" + f.name,
-            ExtraArgs={
-                "ContentType": mimetypes.guess_type(f.name)[0]
-                or "application/octet-stream",
-                "CacheControl": "max-age=60",
-            },
-        )
+from ops.deploy.static_assets import upload as upload_static
+
+upload_static(s, d["bucket"], CONFIG["account_id"], CONFIG["region"])
+
 r = s.client("cloudfront").create_invalidation(
     DistributionId=d["distributionId"],
     InvalidationBatch={
         "Paths": {
-            "Quantity": 4,
-            "Items": ["/", "/app.js", "/style.css", "/context-map.js"],
+            "Quantity": 1,
+            "Items": ["/*"],
         },
         "CallerReference": str(time.time()),
     },

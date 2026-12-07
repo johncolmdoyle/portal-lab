@@ -96,10 +96,13 @@ These execute on a laptop or GitHub Actions runner, not as request handlers.
 | --- | --- |
 | `build/runtime.py` | Install pinned ARM64 dependencies and build the Runtime ZIP |
 | `build/artifacts.py` | Define module manifests and reusable artifact assembly |
+| `build/context_data.py` | Shared public table rows and definitions for Context ingestion and offline exports |
+| `build/datasets.py` | Generate versioned CSV/ZIP downloads and their provenance manifest |
 | `build/api_data.py` | Generate catalog/outcome JSON under ignored `dist/api/` |
 | `build/api.py` | Package API code, generated lookups, runtime version and boto3 dependencies |
 | `deploy/release.py` | Orchestrate checkpoint restore, tests, builds, code updates, checkpoint save and live smoke check |
 | `deploy/update_runtime.py` | Upload the built Runtime artifact, update the existing runtime and record its version |
+| `deploy/static_assets.py` | Publish static UI and dataset downloads without updating Runtime or Lambda |
 | `deploy/deploy_web.py` | Update Web API code and static files, then invalidate CloudFront |
 | `deploy/state_store.py` | Save/restore resource IDs and deployment checkpoints in private, versioned S3 |
 | `smoke.py` | Exercise real HTTPS, tools, Bedrock, Context and Memory; mark requests as testing |

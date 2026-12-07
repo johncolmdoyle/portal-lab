@@ -120,18 +120,10 @@ except lam.exceptions.ResourceNotFoundException:
     ]
 d["lambdaUrl"] = url
 save()
-for f in (P / "static").iterdir():
-    if f.is_file():
-        s3.upload_file(
-            str(f),
-            bucket,
-            "web/" + f.name,
-            ExtraArgs={
-                "ContentType": mimetypes.guess_type(f.name)[0]
-                or "application/octet-stream",
-                "CacheControl": "max-age=60",
-            },
-        )
+from ops.deploy.static_assets import upload as upload_static
+
+upload_static(s, bucket, CONFIG["account_id"], CONFIG["region"])
+
 for kind in ["s3", "lambda"]:
     key = kind + "OacId"
     if key not in d:
