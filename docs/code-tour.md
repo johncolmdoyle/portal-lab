@@ -148,6 +148,9 @@ conversation isolation, analytics exclusions and deployment account checks.
 temporary directories and imports their real AWS entry points outside the source
 checkout. This catches missing modules and broken relative data paths.
 
+See the [testing guide](../tests/README.md) for per-module coverage, focused test
+commands and the boundary between mocked tests and live AWS smoke checks.
+
 ## Commands to remember
 
 ```sh
